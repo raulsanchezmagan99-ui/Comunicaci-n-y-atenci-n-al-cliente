@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Cuestionario Repetible (40 preguntas)</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 820px; margin: 30px auto; padding: 0 16px; background: #141414; color: #eee; }
+    .barra { background: #222; padding: 14px; border-radius: 8px; margin-bottom: 20px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; border: 1px solid #333; }
+    .pregunta { background: #1e1e1e; border: 1px solid #333; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+    .enunciado { font-weight: bold; margin-bottom: 12px; white-space: pre-line; }
+    .opcion { display: block; margin: 6px 0; padding: 8px 10px; border-radius: 6px; background: #262626; cursor: pointer; }
+    .opcion:hover { background: #303030; }
+    .feedback { margin-top: 10px; padding: 10px; border-radius: 6px; font-size: 0.95em; display: none; }
+    .ok { background: #14331d; border: 1px solid #2b6e3e; color: #9be7b0; display: block; }
+    .ko { background: #3b1717; border: 1px solid #822b2b; color: #f5a3a3; display: block; }
+    button, select { padding: 8px 14px; border-radius: 6px; border: 1px solid #555; background: #2b2b2b; color: #fff; cursor: pointer; }
+    button:hover { background: #3a3a3a; }
+    #resultadoFinal { display: none; background: #1d2939; border: 1px solid #3b5980; padding: 18px; border-radius: 8px; margin-top: 24px; }
+  </style>
+</head>
+<body>
+  <h1>Cuestionario de Repaso</h1>
+
+  <div class="barra">
+    <div>
+      <label for="escala">Puntuación: </label>
+      <select id="escala" onchange="recalcularNota()">
+        <option value="0.25,-0.08">+0,25 acierto / -0,08 fallo (sobre 10)</option>
+        <option value="1,-0.33" selected>+1,00 acierto / -0,33 fallo (sobre 40)</option>
+        <option value="1,0">+1,00 acierto / 0 fallo (sobre 40)</option>
+      </select>
+    </div>
+    <div>
+      <span id="marcadorVivo">Respondidas: 0/40</span>
+      <button onclick="mostrarNotaFinal()">Calcular nota final</button>
+      <button onclick="reiniciarTest()">Repetir test</button>
+    </div>
+  </div>
+
+  <div id="contenedor"></div>
+
+  <div id="resultadoFinal"></div>
+
+  <script>
+    const preguntas = [
+      { n: 1, q: "____________________ no implica únicamente convertirse en la primera opción de los consumidores, también implica establecer una relación a largo plazo con estos estimulándose las compras de repetición", ops: ["A. La fidelización de clientes", "B. La atención al cliente", "C. La satisfacción del cliente", "D. Todas son correctas"], ok: 0 },
+      { n: 2, q: "¿A qué corresponden las siglas ADICAE?", ops: ["A. Asociación de Usuarios de Bancos, Cajas y Seguros de España", "B. Asociación de Usuarios de la Comunicación de España", "C. Asociación Española de Cooperativas de Consumidores y Usuarios", "D. Asociación de Departamentos Internacionales de Consumidores Afectados por las Estafas"], ok: 0 },
+      { n: 3, q: "¿A qué corresponden las siglas B2C?", ops: ["A. Business To Costumer", "B. Bank Two Comrades", "C. Bankrupcy Too Common", "D. Believe In Your Costumer"], ok: 0 },
+      { n: 4, q: "¿Cuál de las siguientes afirmaciones es respecto a la Extranet?", ops: ["A. Es una red interna a la que no puede acceder cualquiera.", "B. Es una red que está limitada a un número concreto de usuarios", "C. Es un sistema de comunicación no presencial que da la posibilidad a dos o más personas para tener una conversación a través de un medio informático en tiempo real utilizando imagen y sonido.", "D. Son sitios web con contenido sobre una empresa en particular, se basan en palabras clave y debe actualizarse con frecuencia."], ok: 1 },
+      { n: 5, q: "¿Cuál de las siguientes áreas no pertenecen en general a una Dirección General de Marketing?", ops: ["A. Área de producción.", "B. Área de distribución.", "C. Área de gestión de redes", "D. Área de publicidad."], ok: 2 },
+      { n: 6, q: "¿Cuál de las siguientes es una barrera semántica?", ops: ["A. Tener una actitud positiva o negativa para con nuestro interlocutor.", "B. No conocer el idioma.", "C. Letra ininteligible.", "D. Mala cobertura"], ok: 1 },
+      { n: 7, q: "En el sistema arbitral de consumo:", ops: ["A. La decisión tomada se considerará vinculante, por lo que quedará excluida la opción de interponer demanda judicial.", "B. La decisión tomada no se considerará vinculante por lo que se podrá contemplar la opción de interponer demanda judicial.", "C. La decisión tomada se considerará vinculante, por lo que se podrá contemplar la opción de interponer demanda judicial.", "D. La decisión tomada no se considerará vinculante, por lo que quedará excluida la opción de interponer demanda judicial."], ok: 0 },
+      { n: 8, q: "¿Cuál de las siguientes es una norma básica en la comunicación verbal?", ops: ["A. Se debe fomentar la participación del interlocutor en el ámbito profesional para una comunicación más efectiva.", "B. Lo importante es que el mensaje sea claro, aunque sea necesario dar algunos rodeos.", "C. Los silencios o pausas deben ser evitados en la medida de lo posible.", "D. Intentar resaltar las cualidades positivas de nuestro receptor y señalar los defectos de forma constructiva."], ok: 0 },
+      { n: 9, q: "¿Cuál de las siguientes NO es una característica de los documentos comerciales?", ops: ["A. Adecuado", "B. Conciso", "C. Cortés", "D. Valiente"], ok: 3 },
+      { n: 10, q: "¿Cuál de las siguientes no es una característica típica de la comunicación no verbal?", ops: ["A. Paralenguaje", "B. Proxémica", "C. Kinésica", "D. Kinestética"], ok: 3 },
+      { n: 11, q: "¿Cuál de las siguientes no se considera un tipo de cliente?", ops: ["A. El decisor", "B. El ejecutor", "C. El influyente", "D. El insistente"], ok: 3 },
+      { n: 12, q: "¿Cuál de las siguientes no se considera una barrera comunicativa?", ops: ["A. Barreras físicas", "B. Barreras fisiológicas", "C. Barreras psicológicas", "D. Barreras horizontales"], ok: 3 },
+      { n: 13, q: "¿Cuál de las siguientes no sería una despedida adecuada para un e-mail formal?", ops: ["A. Atentamente,", "B. Un saludo", "C. Gracias de antemano por su ayuda", "D. Nos vemos"], ok: 3 },
+      { n: 14, q: "¿Cuál de los siguientes elementos no pertenece al \"triángulo del servicio al cliente\"?", ops: ["A. La estrategia de servicios.", "B. El transporte.", "C. Los sistemas.", "D. El personal."], ok: 1 },
+      { n: 15, q: "¿Cuál de los siguientes es un modelo organizativo?", ops: ["A. Lineal", "B. Motivación y compromiso", "C. Por reuniones", "D. Matriarcal"], ok: 0 },
+      { n: 16, q: "¿Cuál de los siguientes no es un tipo de envío nacional de Correos?", ops: ["A. Envío rápido", "B. Envío económico", "C. Envío ligero", "D. Envío secreto"], ok: 3 },
+      { n: 17, q: "¿Cuál sería la última fase de la comunicación?", ops: ["A. Respuesta y retroalimentación", "B. Decodificación y codificación", "C. Recepción y transformación", "D. Recepción y decodificación"], ok: 0 },
+      { n: 18, q: "¿Cuáles de las siguientes no son una técnica de comunicación oral multidireccional?", ops: ["A. Diálogo", "B. Conferencia", "C. Charla", "D. Discusión"], ok: 1 },
+      { n: 19, q: "¿Cuáles son los niveles de la planificación estratégica de marketing?:", ops: ["A. Nivel estratégico, nivel técnico y nivel básico.", "B. Nivel complejo, nivel intermedio y nivel primario.", "C. Nivel primario, nivel auxiliar y nivel operativo.", "D. Nivel estratégico, nivel táctico y nivel operativo."], ok: 3 },
+      { n: 20, q: "¿Cuánto empleados tiene como máximo una pequeña empresa según las recomendaciones de la Comisión Europea?", ops: ["A. Menos de 10", "B. Menos de 20", "C. Menos de 25", "D. Menos de 50"], ok: 3 },
+      { n: 21, q: "¿Cuánto pueden medir como máximo la suma de todos los lados de una carta ordinaria?", ops: ["A. 90 cm, sin que ningún lado supere los 60 cm.", "B. 120 cm, sin que ningún lado supere los 90 cm.", "C. 60 cm, sin que ningún lado supere los 45 cm.", "D. 100 cm, sin que ningún lado supere los 50 cm."], ok: 0 },
+      { n: 22, q: "¿De qué se encarga el Community Manager?", ops: ["A. De crear y gestionar las redes, mejorando el vínculo con el público.", "B. De responder las quejas públicas de los usuarios.", "C. De defender con firmeza y a todo precio el nombre de la marca en redes.", "D. De hacer publicaciones con humor y divertidas para atraer usuarios."], ok: 0 },
+      { n: 23, q: "¿Qué es el efecto halo?", ops: ["A. Es cuando solo asimilamos una parte del mensaje y obviamos al resto.", "B. Es cuando el emisor refleja sus propios pensamientos.", "C. Es el hecho de hacernos un prejuicio de una persona sin conocerla por el grupo al que pertenece.", "D. Es cuando el destinatario es influido por un rasgo personal de la persona que se comunica con él."], ok: 3 },
+      { n: 24, q: "¿Qué es primordial para el desarrollo del plan de empresa?", ops: ["A. Una buena organización.", "B. Un buen equipo directivo.", "C. Buena relación entre departamentos.", "D. Ninguna de las anteriores es correcta."], ok: 0 },
+      { n: 25, q: "¿Qué es un pop-up?", ops: ["A. Anuncios en webs ajenas a la empresa y que facilitan un acceso directo a la misma a través de él.", "B. Anuncios que aparecen en la pantalla de carga.", "C. Anuncios que emergen de forma espontánea mientras se navega por la web.", "D. Anuncios que llegan a tu correo sin que tú lo hayas pedido."], ok: 2 },
+      { n: 26, q: "¿Qué quiere decir la M del método SMART?", ops: ["A. Maleable", "B. Mercantil", "C. Medible", "D. Motivacional"], ok: 2 },
+      { n: 27, q: "¿Qué quieren decir las siglas CCO en la cabecera de un correo electrónico?", ops: ["A. Contar Con Otros destinatarios", "B. Copia Consecuente Óptima", "C. Con Copia Oculta", "D. Copia Certificada para Oficina"], ok: 2 },
+      { n: 28, q: "¿Qué quieren decir las siglas CRM?", ops: ["A. Costes Relativos Medios", "B. Customer Relationship Management", "C. Customer Reviews and Media", "D. Contactos y Relaciones de Mediación"], ok: 1 },
+      { n: 29, q: "¿Qué significa RSS?", ops: ["A. Really Sublime Syndication.", "B. Replay Simple Syndication.", "C. Really Simple Syndication.", "D. Ninguna de las anteriores"], ok: 2 },
+      { n: 30, q: "¿Qué tipología de red no se considera vertical o temática?", ops: ["A. Redes profesionales", "B. Redes de ocio", "C. Redes mixtas", "D. Redes privadas"], ok: 3 },
+      { n: 31, q: "El anonimato, el API de dominio público y la transmisión son características de:", ops: ["A. Whatsapp", "B. Facebook", "C. Telegram", "D. Instagram"], ok: 2 },
+      { n: 32, q: "El marketing como filosofía tiene como objetivo primordial:", ops: ["A. La satisfacción del cliente.", "B. La creación de valor añadido.", "C. El intercambio de los bienes y servicios de la empresa.", "D. La búsqueda de nuevos enfoques."], ok: 0 },
+      { n: 33, q: "En el ámbito empresarial el medio más común para transmitir información es:", ops: ["A. El fax por su carácter formal", "B. El correo confidencial", "C. El correo electrónico", "D. Todas son incorrectas"], ok: 2 },
+      { n: 34, q: "En la comunicación comercial, ¿cómo escribimos la abreviatura de \"a la atención\"?", ops: ["A. A/ A", "B. A/ B", "C. A/ C", "D. D/ C"], ok: 0 },
+      { n: 35, q: "Entendemos como valor final del producto a:", ops: ["A. El que se obtiene tras sumar los distintos costes del mismo.", "B. El que se determina en función del grado de satisfacción que el producto haya generado en el cliente.", "C. El que se determina en función del coste final.", "D. Ninguna respuesta es correcta."], ok: 1 },
+      { n: 36, q: "La comunicación 3.0 se diferencia de la 2.0 y 1.0 en...", ops: ["A. La comunicación es unidireccional", "B. La comunicación es bidireccional", "C. La comunicación es multidireccional", "D. La comunicación es por internet"], ok: 2 },
+      { n: 37, q: "La correspondencia \"de entrada\" es la que:", ops: ["A. Recibe la empresa", "B. Envía la empresa", "C. Guarda la empresa", "D. Llega primero"], ok: 0 },
+      { n: 38, q: "La encargada de comunicar al empresario o comerciante que corresponda, que se ha iniciado el trámite de arbitraje de consumo es:", ops: ["A. La Red de Alerta de Productos de Consumo", "B. La Dirección General de Consumo", "C. La Junta Arbitral", "D. La Junta Arbitral de Consumo"], ok: 3 },
+      { n: 39, q: "En cuanto a la comunicación no verbal, ésta se compone de:", ops: ["A. Mensajes voluntarios.", "B. Mensajes involuntarios.", "C. Las opciones A y B son correctas.", "D. Ninguna de las anteriores es correcta."], ok: 2 },
+      { n: 40, q: "Según las principales áreas de la empresa el cliente que identifica personas con necesidades específicas a las que se les ha de conseguir una solución hace referencia al...", ops: ["A. Área de producción", "B. Área financiera", "C. Área jurídica", "D. Área de marketing"], ok: 0 }
+    ];
+
+    const seleccion = Array(preguntas.length).fill(null);
+
+    function renderizar() {
+      const cont = document.getElementById("contenedor");
+      cont.innerHTML = "";
+      preguntas.forEach((p, idx) => {
+        const div = document.createElement("div");
+        div.className = "pregunta";
+        div.innerHTML = `
+          <div class="enunciado">Pregunta ${p.n}: ${p.q}</div>
+          ${p.ops.map((op, oIdx) => `
+            <label class="opcion">
+              <input type="radio" name="p${idx}" value="${oIdx}" onchange="responder(${idx}, ${oIdx})">
+              ${op}
+            </label>
+          `).join("")}
+          <div id="fb-${idx}" class="feedback"></div>
+        `;
+        cont.appendChild(div);
+      });
+      actualizarMarcador();
+    }
+
+    function responder(idx, oIdx) {
+      seleccion[idx] = oIdx;
+      const p = preguntas[idx];
+      const fb = document.getElementById(`fb-${idx}`);
+      if (oIdx === p.ok) {
+        fb.className = "feedback ok";
+        fb.textContent = `Correcto. Respuesta correcta: ${p.ops[p.ok]}`;
+      } else {
+        fb.className = "feedback ko";
+        fb.textContent = `Incorrecto. La respuesta correcta es: ${p.ops[p.ok]}`;
+      }
+      actualizarMarcador();
+    }
+
+    function calcularPuntos() {
+      const [valOk, valKo] = document.getElementById("escala").value.split(",").map(Number);
+      let aciertos = 0, fallos = 0, blancos = 0, puntos = 0;
+      seleccion.forEach((sel, i) => {
+        if (sel === null) {
+          blancos++;
+        } else if (sel === preguntas[i].ok) {
+          aciertos++;
+          puntos += valOk;
+        } else {
+          fallos++;
+          puntos += valKo;
+        }
+      });
+      return { aciertos, fallos, blancos, puntos };
+    }
+
+    function actualizarMarcador() {
+      const { aciertos, fallos, blancos, puntos } = calcularPuntos();
+      const resp = preguntas.length - blancos;
+      document.getElementById("marcadorVivo").textContent =
+        `Respondidas: ${resp}/${preguntas.length} | Aciertos: ${aciertos} | Fallos: ${fallos} | Puntos: ${puntos.toFixed(2)}`;
+    }
+
+    function mostrarNotaFinal() {
+      const { aciertos, fallos, blancos, puntos } = calcularPuntos();
+      const escalaVal = document.getElementById("escala").value;
+      const nota10 = escalaVal === "0.25,-0.08" ? puntos : (puntos / preguntas.length) * 10;
+      const box = document.getElementById("resultadoFinal");
+      box.style.display = "block";
+      box.innerHTML = `
+        <h2>Resultado final</h2>
+        <p><strong>Aciertos:</strong> ${aciertos} | <strong>Fallos:</strong> ${fallos} | <strong>En blanco:</strong> ${blancos}</p>
+        <p><strong>Puntuación bruta:</strong> ${puntos.toFixed(2)}</p>
+        <p><strong>Nota sobre 10:</strong> ${nota10.toFixed(2)} / 10</p>
+      `;
+      box.scrollIntoView({ behavior: "smooth" });
+    }
+
+    function recalcularNota() {
+      actualizarMarcador();
+      if (document.getElementById("resultadoFinal").style.display === "block") {
+        mostrarNotaFinal();
+      }
+    }
+
+    function reiniciarTest() {
+      seleccion.fill(null);
+      document.getElementById("resultadoFinal").style.display = "none";
+      renderizar();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    renderizar();
+  </script>
+</body>
+</html>
